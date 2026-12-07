@@ -27,6 +27,8 @@
 
 The current Windows release is available from [GitHub Releases](https://github.com/Danial-Zolfaghari/TunnelGate/releases/latest).
 
+The latest published release is **v3.1.14**. The single-instance improvements documented below are available on `main` and are not yet included in that release. See [CHANGELOG.md](CHANGELOG.md) for unreleased changes.
+
 Release assets include:
 
 - `TunnelGate.exe` — self-contained portable application
@@ -43,7 +45,11 @@ Get-FileHash .\TunnelGate-Setup.exe -Algorithm SHA256
 ## Architecture
 ```mermaid
 flowchart LR
- UI[WPF UI] --> Vault[Encrypted Vault]
+ Launch[Application launch] --> Guard{Session-local instance guard}
+ Guard -->|First launch| UI[WPF UI]
+ Guard -->|Already running| Activate[Signal existing window and exit]
+ Activate --> UI
+ UI --> Vault[Encrypted Vault]
  Vault --> Engine[Tunnel Engine]
  Engine --> Workers[Independent Workers]
  Workers --> Plink[PuTTY / Plink]
@@ -65,7 +71,25 @@ flowchart LR
 - encrypted backup/import
 - DNS/network adapter tools
 - Windows startup integration
+- single-instance enforcement per Windows session, with tray restoration on subsequent launches (unreleased)
 - self-contained application and installer
+
+## Single-instance behavior (unreleased)
+
+TunnelGate now checks a named, session-local Windows mutex before initializing its runtime. Launching the application again signals the existing instance and exits the duplicate process, rather than starting another tunnel runtime.
+
+The existing WPF window is restored from the tray through a named activation event and the UI dispatcher. Native Win32 window activation is also attempted; Windows foreground-focus restrictions can prevent focus transfer. The guard is released during application shutdown.
+
+```mermaid
+flowchart TD
+    START[Launch TunnelGate] --> MUTEX{Acquire session-local mutex?}
+    MUTEX -->|Yes| INIT[Initialize runtime and activation listener]
+    MUTEX -->|No| SIGNAL[Signal existing instance]
+    SIGNAL --> RESTORE[Restore existing window]
+    SIGNAL --> EXIT[Exit duplicate launch]
+```
+
+This change is intended to avoid duplicated application runtimes and tunnel workers within the same Windows session. It is not a machine-wide or cross-session lock.
 
 ## Security model
 ```mermaid
@@ -105,6 +129,7 @@ installer-output/TunnelGate-Setup.exe
 TunnelGate/
 ├─ Assets/
 ├─ Core/
+│  └─ SingleInstanceManager.cs
 ├─ Installer/
 ├─ Models/
 ├─ UI/
