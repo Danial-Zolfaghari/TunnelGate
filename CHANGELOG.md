@@ -10,6 +10,11 @@ The project follows [Semantic Versioning](https://semver.org/).
 - Unit tests for tunnel validation and model helpers.
 - CI build artifacts.
 - Community contribution and issue templates.
+- Session-local single-instance guard using a named Windows mutex and activation event (2026-12-07).
+
+### Changed
+- Subsequent launches signal the running instance, restore its existing window from the system tray where possible, and exit before initializing another runtime.
+- Application shutdown disposes the instance guard; foreground activation is best-effort under Windows focus restrictions.
 
 ## [3.1.14] - 2026-10-06
 
