@@ -855,6 +855,8 @@ public partial class MainWindow : Window
         Focus();
     }
 
+    public void RestoreFromExternalActivation() => RestoreFromTray();
+
     private void UpdateTrayMenuVisibility()
     {
         if (_trayStartItem is null || _trayRestartItem is null || _trayStopItem is null) return;

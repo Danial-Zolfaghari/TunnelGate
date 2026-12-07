@@ -7,10 +7,26 @@ namespace TunnelGate;
 public partial class App : Application
 {
     public static AppRuntime Runtime { get; private set; } = null!;
+    private SingleInstanceManager? _singleInstance;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        _singleInstance = new SingleInstanceManager();
+        if (!_singleInstance.TryAcquire())
+        {
+            SingleInstanceManager.ActivateExistingInstance();
+            Shutdown();
+            return;
+        }
+
+        _singleInstance.StartActivationListener(() => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (MainWindow is MainWindow window)
+                window.RestoreFromExternalActivation();
+        })));
+
         AppPaths.Ensure();
         Runtime = new AppRuntime();
 
@@ -56,6 +72,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         try { Runtime?.Dispose(); } catch { }
+        _singleInstance?.Dispose();
         base.OnExit(e);
     }
 }
